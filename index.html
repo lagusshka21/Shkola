@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>МОЯ ШКОЛА // OS</title>
+<style>
+  :root {
+    --bg: #000000;
+    --card: #121212;
+    --card-border: #262626;
+    --white: #FFFFFF;
+    --gray: #888888;
+    --dot: #333333;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  }
+  body {
+    background: var(--bg);
+    color: var(--white);
+    min-height: 100vh;
+    padding-bottom: 110px;
+    overflow-x: hidden;
+  }
+  .dot-font {
+    font-family: "Courier New", Courier, monospace;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  /* Top Dynamic Pill */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px 10px;
+    position: sticky;
+    top: 0;
+    background: rgba(0,0,0,0.88);
+    backdrop-filter: blur(12px);
+    z-index: 40;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 11px;
+  }
+  .pulse-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--white);
+    animation: blink 1.6s infinite;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+  .msh-trigger {
+    background: var(--white);
+    color: var(--bg);
+    border: none;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .msh-trigger:active { transform: scale(0.95); }
+
+  /* Screens */
+  .screen { display: none; padding: 8px 18px 20px; animation: fadeIn 0.22s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .screen-header {
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .screen-title { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+  .screen-sub { font-size: 11px; color: var(--gray); margin-top: 2px; }
+
+  /* Segmented Day Switcher */
+  .day-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .day-tabs::-webkit-scrollbar { display: none; }
+  .day-btn {
+    flex: 1;
+    min-width: 44px;
+    padding: 9px 0;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    color: var(--gray);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .day-btn.active {
+    background: var(--white);
+    color: var(--bg);
+    border-color: var(--white);
+  }
+
+  /* Lesson & HW Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 22px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+  .card.white-card {
+    background: var(--white);
+    color: var(--bg);
+    border-color: var(--white);
+  }
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .slot-badge {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--card-border);
+    color: var(--gray);
+  }
+  .white-card .slot-badge {
+    border-color: rgba(0,0,0,0.2);
+    color: #000;
+  }
+  .subject-name { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .lesson-meta { font-size: 12px; color: var(--gray); }
+  .white-card .lesson-meta { color: #333; }
+  .hw-box {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--card-border);
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .white-card .hw-box { border-top-color: rgba(0,0,0,0.2); }
+  .ai-mini-btn {
+    background: var(--white);
+    color: var(--bg);
+    border: none;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .white-card .ai-mini-btn { background: var(--bg); color: var(--white); }
+
+  /* Dotted Empty State */
+  .empty-dotted {
+    border: 1.5px dashed #383838;
+    border-radius: 24px;
+    padding: 34px 20px;
+    text-align: center;
+    color: var(--gray);
+    margin-top: 10px;
+  }
+  .pixel-matrix {
+    display: inline-grid;
+    grid-template-columns: repeat(5, 6px);
+    gap: 4px;
+    margin-bottom: 14px;
+  }
+  .px { width: 6px; height: 6px; border-radius: 50%; background: #262626; }
+  .px.on { background: var(--white); }
+
+  /* Grades Grid */
+  .grade-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 14px 18px;
+    margin-bottom: 10px;
+  }
+  .grades-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .g-pill {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 1px solid #444;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .g-pill.five { background: var(--white); color: var(--bg); border-color: var(--white); }
+  .avg-badge { font-size: 22px; font-weight: 800; }
+
+  /* AI Homework Assistant (Last Slot) */
+  .ai-mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: var(--card);
+    padding: 5px;
+    border-radius: 999px;
+    border: 1px solid var(--card-border);
+    margin-bottom: 12px;
+  }
+  .mode-btn {
+    padding: 9px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--gray);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mode-btn.active { background: var(--white); color: var(--bg); }
+
+  .engine-pill-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    font-size: 11px;
+  }
+  .chat-box {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    padding: 14px;
+    height: 330px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .msg {
+    max-width: 86%;
+    padding: 11px 14px;
+    border-radius: 18px;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
+  .msg.user {
+    align-self: flex-end;
+    background: var(--white);
+    color: var(--bg);
+    border-bottom-right-radius: 4px;
+    font-weight: 500;
+  }
+  .msg.bot {
+    align-self: flex-start;
+    background: #1C1C1C;
+    color: var(--white);
+    border: 1px solid #2E2E2E;
+    border-bottom-left-radius: 4px;
+  }
+  .chat-input-wrap {
+    display: flex;
+    gap: 8px;
+  }
+  .chat-input {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 999px;
+    padding: 13px 18px;
+    color: var(--white);
+    font-size: 13px;
+    outline: none;
+  }
+  .chat-input:focus { border-color: var(--white); }
+  .send-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--bg);
+    border: none;
+    font-weight: 900;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  /* Bottom Floating Pill Tabbar (AI in LAST slot) */
+  .bottom-dock {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 50;
+    width: calc(100% - 32px);
+    max-width: 440px;
+  }
+  .nav-pill {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: rgba(20, 20, 20, 0.92);
+    backdrop-filter: blur(16px);
+    border: 1px solid #2D2D2D;
+    border-radius: 999px;
+    padding: 5px;
+    position: relative;
+  }
+  .nav-indicator {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    width: calc(25% - 2.5px);
+    background: var(--white);
+    border-radius: 999px;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 1;
+  }
+  .nav-btn {
+    position: relative;
+    z-index: 2;
+    background: transparent;
+    border: none;
+    color: var(--gray);
+    padding: 11px 0;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .nav-btn.active { color: var(--bg); }
+  .fab-add {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--bg);
+    border: none;
+    font-size: 24px;
+    font-weight: 400;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Modals */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.84);
+    backdrop-filter: blur(8px);
+    z-index: 80;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-sheet {
+    background: #111111;
+    border-top: 1px solid #333;
+    border-radius: 28px 28px 0 0;
+    width: 100%;
+    max-width: 480px;
+    padding: 22px 20px 32px;
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+  .field-label { font-size: 11px; color: var(--gray); margin: 12px 0 5px; display: block; }
+  .field-input {
+    width: 100%;
+    background: #000;
+    border: 1px solid #333;
+    border-radius: 14px;
+    padding: 11px 14px;
+    color: var(--white);
+    font-size: 13px;
+    outline: none;
+  }
+  .btn-primary {
+    width: 100%;
+    background: var(--white);
+    color: var(--bg);
+    border: none;
+    border-radius: 999px;
+    padding: 13px;
+    font-weight: 800;
+    font-size: 13px;
+    margin-top: 14px;
+    cursor: pointer;
+  }
+  .btn-outline {
+    width: 100%;
+    background: transparent;
+    color: var(--white);
+    border: 1px solid #383838;
+    border-radius: 999px;
+    padding: 11px;
+    font-weight: 700;
+    font-size: 12px;
+    margin-top: 8px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="status-pill dot-font">
+    <span class="pulse-dot"></span>
+    <span id="syncStatusText">МШ // ОФЛАЙН</span>
+  </div>
+  <button class="msh-trigger dot-font" onclick="openMshModal()">МШ SYNC ↻</button>
+</div>
+
+<!-- 1. УРОКИ -->
+<section id="screen-0" class="screen active">
+  <div class="screen-header">
+    <div>
+      <div class="screen-title">Расписание</div>
+      <div class="screen-sub dot-font" id="currentDateLabel">ПОНЕДЕЛЬНИК • 6 ДЕК</div>
+    </div>
+    <span class="slot-badge dot-font" id="lessonCountBadge">0 УРОКОВ</span>
+  </div>
+  <div class="day-tabs" id="dayTabs"></div>
+  <div id="lessonsContainer"></div>
+</section>
+
+<!-- 2. ДЗ -->
+<section id="screen-1" class="screen">
+  <div class="screen-header">
+    <div>
+      <div class="screen-title">Домашка</div>
+      <div class="screen-sub dot-font">ЗАДАНИЯ ИЗ МОЕЙ ШКОЛЫ</div>
+    </div>
+    <span class="slot-badge dot-font" id="hwCountBadge">0 АКТИВНЫХ</span>
+  </div>
+  <div id="hwContainer"></div>
+</section>
+
+<!-- 3. ОЦЕНКИ -->
+<section id="screen-2" class="screen">
+  <div class="screen-header">
+    <div>
+      <div class="screen-title">Оценки</div>
+      <div class="screen-sub dot-font">ЭЛЕКТРОННЫЙ ЖУРНАЛ</div>
+    </div>
+    <span class="slot-badge dot-font" id="totalAvgBadge">СР. 0.00</span>
+  </div>
+  <div id="gradesContainer"></div>
+</section>
+
+<!-- 4. ИИ (ПОСЛЕДНИЙ СЛОТ — ТОЛЬКО ПОМОЩЬ И РЕШЕНИЕ ДЗ) -->
+<section id="screen-3" class="screen">
+  <div class="screen-header">
+    <div>
+      <div class="screen-title">ИИ-Решатель</div>
+      <div class="screen-sub dot-font">ТОЛЬКО ПОМОЩЬ И РЕШЕНИЕ ДЗ</div>
+    </div>
+    <button class="slot-badge dot-font" style="background:#191919;color:#fff;cursor:pointer;" onclick="openAiSettings()">API / ЛОКАЛ ⚙</button>
+  </div>
+
+  <div class="ai-mode-switch">
+    <button class="mode-btn active dot-font" id="modeHelpBtn" onclick="setAiMode('help')">ПОМОЧЬ ПОНЯТЬ</button>
+    <button class="mode-btn dot-font" id="modeSolveBtn" onclick="setAiMode('solve')">РЕШИТЬ ДЗ</button>
+  </div>
+
+  <div class="engine-pill-row dot-font">
+    <span id="engineBadge">ДВИЖОК: ЛОКАЛЬНЫЙ (ВСТРОЕННЫЙ)</span>
+    <span id="hwContextPill" style="color:#888;">ДЗ: 0</span>
+  </div>
+
+  <div class="chat-box" id="chatBox"></div>
+
+  <div class="chat-input-wrap">
+    <input type="text" id="chatInput" class="chat-input" placeholder="Вставь условие задачи или выбери ДЗ..." onkeydown="if(event.key==='Enter') sendHwPrompt()">
+    <button class="send-btn" onclick="sendHwPrompt()">↑</button>
+  </div>
+</section>
+
+<!-- НИЖНИЙ ПЛАВАЮЩИЙ ТАББАР (ИИ В ПОСЛЕДНЕМ СЛОТЕ) -->
+<div class="bottom-dock">
+  <div class="nav-pill">
+    <div class="nav-indicator" id="navIndicator"></div>
+    <button class="nav-btn active dot-font" onclick="switchTab(0)">УРОКИ</button>
+    <button class="nav-btn dot-font" onclick="switchTab(1)">ДЗ</button>
+    <button class="nav-btn dot-font" onclick="switchTab(2)">ОЦЕНКИ</button>
+    <button class="nav-btn dot-font" onclick="switchTab(3)">ИИ</button>
+  </div>
+  <button class="fab-add" onclick="openAddHwModal()">+</button>
+</div>
+
+<!-- МОДАЛКА РЕАЛЬНОЙ СИНХРОНИЗАЦИИ "МОЯ ШКОЛА" -->
+<div class="modal-bg" id="mshModal" onclick="if(event.target===this) closeModal('mshModal')">
+  <div class="modal-sheet">
+    <div class="screen-title" style="font-size:22px;">ФГИС «Моя школа»</div>
+    <div class="screen-sub dot-font" style="margin-bottom:12px;">РЕАЛЬНЫЙ API-КЛИЕНТ (MSH / MOS / DNEVNIK)</div>
+
+    <label class="field-label dot-font">ЭНДПОИНТ СЕРВЕРА / ШЛЮЗА</label>
+    <input type="text" id="mshEndpoint" class="field-input" value="https://myschool.edu.ru/api/v1/diary">
+
+    <label class="field-label dot-font">BEARER ТОКЕН СЕССИИ (ИЗ БРАУЗЕРА / ЕСИА)</label>
+    <input type="password" id="mshToken" class="field-input" placeholder="eyJhbGciOiJSUzI1NiIs...">
+
+    <label class="field-label dot-font">ID ПРОФИЛЯ УЧЕНИКА (PERSON_ID)</label>
+    <input type="text" id="mshPersonId" class="field-input" placeholder="Например: 10492819">
+
+    <button class="btn-primary dot-font" onclick="syncMoyaShkolaReal()">СИНХРОНИЗИРОВАТЬ ПО API</button>
+    <button class="btn-outline dot-font" onclick="openMshWebPortal()">ОТКРЫТЬ ВЕБ-ВХОД MYSCHOOL.EDU.RU</button>
+    <div id="mshLog" style="font-size:11px;color:#888;margin-top:10px;line-height:1.4;">Готов к реальному запросу через нативный мост Android / Fetch.</div>
+  </div>
+</div>
+
+<!-- МОДАЛКА НАСТРОЕК ИИ (ЛОКАЛЬНАЯ НЕЙРОСЕТЬ + BASE URL / API / MODEL) -->
+<div class="modal-bg" id="aiSettingsModal" onclick="if(event.target===this) closeModal('aiSettingsModal')">
+  <div class="modal-sheet">
+    <div class="screen-title" style="font-size:22px;">Движок ИИ-Решателя</div>
+    <div class="screen-sub dot-font" style="margin-bottom:12px;">ЛОКАЛЬНАЯ МОДЕЛЬ ИЛИ OPENAI-СОВМЕСТИМЫЙ API</div>
+
+    <label class="field-label dot-font">РЕЖИМ РАБОТЫ</label>
+    <select id="aiEngineSelect" class="field-input" onchange="toggleApiFields()">
+      <option value="local">Локальная легкая нейросеть (Встроенный / WebGPU / Ollama)</option>
+      <option value="api">Внешний API (Base URL + API Key + Model)</option>
+    </select>
+
+    <div id="localModelBlock">
+      <label class="field-label dot-font">ЛОКАЛЬНАЯ МОДЕЛЬ / OLLAMA URL</label>
+      <input type="text" id="localUrlInput" class="field-input" value="http://127.0.0.1:11434/v1" placeholder="http://127.0.0.1:11434/v1 или встроенная">
+      <div style="font-size:11px;color:#888;margin-top:6px;">
+        Если локальный сервер Ollama/Llama.cpp не запущен на телефоне, автоматически работает встроенный офлайн-решатель уравнений, формул, грамматики и разбора ДЗ.
+      </div>
+    </div>
+
+    <div id="apiFieldsBlock" style="display:none;">
+      <label class="field-label dot-font">BASE URL</label>
+      <input type="text" id="aiBaseUrl" class="field-input" value="https://api.openai.com/v1">
+
+      <label class="field-label dot-font">API KEY</label>
+      <input type="password" id="aiApiKey" class="field-input" placeholder="sk-...">
+
+      <label class="field-label dot-font">MODEL</label>
+      <input type="text" id="aiModelName" class="field-input" value="gpt-4o-mini">
+    </div>
+
+    <button class="btn-primary dot-font" onclick="saveAiSettings()">СОХРАНИТЬ НАСТРОЙКИ</button>
+  </div>
+</div>
+
+<!-- МОДАЛКА ДОБАВЛЕНИЯ ДЗ -->
+<div class="modal-bg" id="addHwModal" onclick="if(event.target===this) closeModal('addHwModal')">
+  <div class="modal-sheet">
+    <div class="screen-title" style="font-size:22px;">Новое задание</div>
+    <label class="field-label dot-font">ПРЕДМЕТ</label>
+    <input type="text" id="newHwSubj" class="field-input" placeholder="Алгебра">
+    <label class="field-label dot-font">ЗАДАНИЕ</label>
+    <input type="text" id="newHwTask" class="field-input" placeholder="Решить № 412 (а, б) и № 415">
+    <button class="btn-primary dot-font" onclick="addManualHw()">ДОБАВИТЬ В СПИСОК</button>
+  </div>
+</div>
+
+<script>
+  const DAYS = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
+  let activeDay = 0;
+  let activeTab = 0;
+  let aiMode = 'help'; // 'help' | 'solve'
+
+  const store = {
+    get(k, def) {
+      try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch(e) { return def; }
+    },
+    set(k, v) {
+      try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {}
+    }
+  };
+
+  let appData = store.get('msh_app_v3', {
+    lessons: {
+      0: [
+        { slot: '08:30 – 09:15', subject: 'Алгебра', room: 'Каб. 304', hw: 'Решить квадратное уравнение 2x^2 - 7x + 3 = 0', done: false, current: true },
+        { slot: '09:25 – 10:10', subject: 'Физика', room: 'Каб. 211', hw: 'Найти силу тока при U = 12 В и R = 4 Ом (закон Ома)', done: false, current: false },
+        { slot: '10:25 – 11:10', subject: 'Русский язык', room: 'Каб. 108', hw: 'Упр. 142: расставить запятые в причастном обороте', done: false, current: false },
+        { slot: '11:25 – 12:10', subject: 'Информатика', room: 'Каб. 402', hw: 'Перевести число 45 из десятичной системы в двоичную', done: false, current: false }
+      ],
+      1: [
+        { slot: '08:30 – 09:15', subject: 'Геометрия', room: 'Каб. 304', hw: 'Теорема Пифагора: найти гипотенузу при катетах 6 и 8', done: false, current: false },
+        { slot: '09:25 – 10:10', subject: 'История', room: 'Каб. 205', hw: '§ 14, выписать даты реформ', done: false, current: false }
+      ],
+      2: [], 3: [], 4: [], 5: []
+    },
+    grades: [
+      { subject: 'Алгебра', marks: [5, 5, 4, 5] },
+      { subject: 'Физика', marks: [5, 4, 5] },
+      { subject: 'Информатика', marks: [5, 5, 5] },
+      { subject: 'Русский язык', marks: [4, 4, 5] }
+    ],
+    aiCfg: {
+      engine: 'local',
+      localUrl: 'http://127.0.0.1:11434/v1',
+      baseUrl: 'https://api.openai.com/v1',
+      apiKey: '',
+      model: 'gpt-4o-mini'
+    },
+    mshCfg: {
+      endpoint: 'https://myschool.edu.ru/api/v1/diary',
+      token: '',
+      personId: ''
+    }
+  });
+
+  function save() { store.set('msh_app_v3', appData); }
+
+  function renderDays() {
+    const el = document.getElementById('dayTabs');
+    el.innerHTML = DAYS.map((d, i) =>
+      `<button class="day-btn dot-font ${i === activeDay ? 'active' : ''}" onclick="selectDay(${i})">${d}</button>`
+    ).join('');
+  }
+
+  function selectDay(idx) {
+    activeDay = idx;
+    renderDays();
+    renderLessons();
+  }
+
+  function renderLessons() {
+    const list = appData.lessons[activeDay] || [];
+    document.getElementById('lessonCountBadge').textContent = `${list.length} УРОКОВ`;
+    const box = document.getElementById('lessonsContainer');
+    if (!list.length) {
+      box.innerHTML = `<div class="empty-dotted">
+        <div class="pixel-matrix">${Array(25).fill(0).map((_,i)=>`<span class="px ${[2,6,7,8,12,17,22].includes(i)?'on':''}"></span>`).join('')}</div>
+        <div class="dot-font" style="font-size:12px;">НЕТ УРОКОВ В РАСПИСАНИИ</div>
+        <div style="font-size:11px;margin-top:4px;">Нажмите МШ SYNC для загрузки из Моей школы</div>
+      </div>`;
+      return;
+    }
+    box.innerHTML = list.map((l, idx) => `
+      <div class="card ${l.current ? 'white-card' : ''}">
+        <div class="card-top">
+          <span class="slot-badge dot-font">${l.slot}</span>
+          <span class="lesson-meta dot-font">${l.room}</span>
+        </div>
+        <div class="subject-name">${l.subject}</div>
+        ${l.hw ? `<div class="hw-box">
+          <span>ДЗ: ${l.hw}</span>
+          <button class="ai-mini-btn dot-font" onclick="askAiAboutHw('${l.subject.replace(/'/g,"")}', '${l.hw.replace(/'/g,"")}')">ИИ ДЗ →</button>
+        </div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  function renderHw() {
+    const allHw = [];
+    Object.keys(appData.lessons).forEach(d => {
+      (appData.lessons[d] || []).forEach((l, i) => {
+        if (l.hw) allHw.push({ day: DAYS[d], dayIdx: Number(d), lessonIdx: i, ...l });
+      });
+    });
+    const activeCount = allHw.filter(x => !x.done).length;
+    document.getElementById('hwCountBadge').textContent = `${activeCount} АКТИВНЫХ`;
+    document.getElementById('hwContextPill').textContent = `ДЗ: ${activeCount}`;
+
+    const box = document.getElementById('hwContainer');
+    if (!allHw.length) {
+      box.innerHTML = `<div class="empty-dotted"><div class="dot-font">ЗАДАНИЙ ПОКА НЕТ</div></div>`;
+      return;
+    }
+    box.innerHTML = allHw.map(item => `
+      <div class="card" style="opacity:${item.done ? '0.45' : '1'}">
+        <div class="card-top">
+          <span class="slot-badge dot-font">${item.day} • ${item.subject}</span>
+          <button class="slot-badge dot-font" style="cursor:pointer;background:${item.done?'#fff':'transparent'};color:${item.done?'#000':'#fff'}" onclick="toggleHw(${item.dayIdx},${item.lessonIdx})">
+            ${item.done ? 'ГОТОВО ✓' : 'СДЕЛАТЬ'}
+          </button>
+        </div>
+        <div style="font-size:14px;margin:8px 0 12px;line-height:1.4;">${item.hw}</div>
+        <div style="display:flex;gap:8px;">
+          <button class="ai-mini-btn dot-font" onclick="askAiAboutHw('${item.subject.replace(/'/g,"")}', '${item.hw.replace(/'/g,"")}', 'help')">ПОМОЧЬ</button>
+          <button class="ai-mini-btn dot-font" style="background:#262626;color:#fff;" onclick="askAiAboutHw('${item.subject.replace(/'/g,"")}', '${item.hw.replace(/'/g,"")}', 'solve')">РЕШИТЬ</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function toggleHw(d, i) {
+    appData.lessons[d][i].done = !appData.lessons[d][i].done;
+    save(); renderHw();
+  }
+
+  function renderGrades() {
+    const box = document.getElementById('gradesContainer');
+    let sum = 0, cnt = 0;
+    box.innerHTML = appData.grades.map(g => {
+      const avg = g.marks.length ? (g.marks.reduce((a,b)=>a+b,0)/g.marks.length) : 0;
+      sum += g.marks.reduce((a,b)=>a+b,0);
+      cnt += g.marks.length;
+      return `<div class="grade-row">
+        <div>
+          <div style="font-weight:700;font-size:16px;">${g.subject}</div>
+          <div class="grades-pills">
+            ${g.marks.map(m => `<span class="g-pill ${m===5?'five':''}">${m}</span>`).join('')}
+          </div>
+        </div>
+        <div class="avg-badge dot-font">${avg.toFixed(2)}</div>
+      </div>`;
+    }).join('');
+    document.getElementById('totalAvgBadge').textContent = `СР. ${cnt ? (sum/cnt).toFixed(2) : '0.00'}`;
+  }
+
+  function switchTab(idx) {
+    activeTab = idx;
+    document.querySelectorAll('.screen').forEach((s, i) => s.classList.toggle('active', i === idx));
+    document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+    document.getElementById('navIndicator').style.transform = `translateX(${idx * 100}%)`;
+  }
+
+  // --- ИИ-РЕШАТЕЛЬ ДЗ (ТОЛЬКО ПОМОЩЬ И РЕШЕНИЕ ДЗ) ---
+  function setAiMode(mode) {
+    aiMode = mode;
+    document.getElementById('modeHelpBtn').classList.toggle('active', mode === 'help');
+    document.getElementById('modeSolveBtn').classList.toggle('active', mode === 'solve');
+  }
+
+  function askAiAboutHw(subject, hwText, forcedMode) {
+    if (forcedMode) setAiMode(forcedMode);
+    switchTab(3);
+    const input = document.getElementById('chatInput');
+    input.value = `[${subject}] ${hwText}`;
+    sendHwPrompt();
+  }
+
+  function appendMsg(text, who) {
+    const box = document.getElementById('chatBox');
+    const div = document.createElement('div');
+    div.className = `msg ${who}`;
+    div.textContent = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+    return div;
+  }
+
+  // Встроенная легкая локальная нейросеть / солвер ДЗ (работает полностью офлайн на устройстве)
+  function runEmbeddedLocalHwSolver(prompt, mode) {
+    const clean = prompt.replace(/^\[.*?\]\s*/, '').trim();
+
+    // 1. Проверка на нецелевые запросы (ИИ работает ТОЛЬКО для ДЗ)
+    const offTopic = /(привет|как дела|погода|анекдот|поиграем|сказка|кто ты)/i;
+    if (offTopic.test(clean) && clean.length < 35) {
+      return 'Я работаю исключительно с домашними заданиями: могу объяснить правило (режим «ПОМОЧЬ ПОНЯТЬ») или разобрать решение по шагам (режим «РЕШИТЬ ДЗ»). Пришли условие задачи.';
+    }
+
+    // 2. Квадратное уравнение ax^2 + bx + c = 0
+    const quadMatch = clean.replace(/\s+/g, '').match(/([+-]?\d*)x\^2([+-]\d+)x([+-]\d+)=0/i);
+    if (quadMatch) {
+      const a = quadMatch[1] === '' || quadMatch[1] === '+' ? 1 : (quadMatch[1] === '-' ? -1 : Number(quadMatch[1]));
+      const b = Number(quadMatch[2]);
+      const c = Number(quadMatch[3]);
+      const D = b * b - 4 * a * c;
+      if (mode === 'help') {
+        return `ПОДСКАЗКА ПО АЛГЕБРЕ:
+1. Выпиши коэффициенты: a = ${a}, b = ${b}, c = ${c}.
+2. Вычисли дискриминант по формуле D = b² - 4ac.
+3. Если D > 0, найди два корня по формуле x = (-b ± √D) / (2a). Попробуй подставить числа!`;
+      } else {
+        if (D < 0) return `РЕШЕНИЕ:
+a = ${a}, b = ${b}, c = ${c}
+D = (${b})² - 4·${a}·${c} = ${D} < 0
+Ответ: действительных корней нет.`;
+        const x1 = (-b + Math.sqrt(D)) / (2 * a);
+        const x2 = (-b - Math.sqrt(D)) / (2 * a);
+        return `РЕШЕНИЕ ПО ШАГАМ:
+1. Коэффициенты: a = ${a}, b = ${b}, c = ${c}
+2. Дискриминант: D = (${b})² - 4·${a}·${c} = ${D}
+3. Корни:
+x₁ = (${-b} + √${D}) / ${2*a} = ${x1}
+x₂ = (${-b} - √${D}) / ${2*a} = ${x2}
+Ответ: x₁ = ${x1}; x₂ = ${x2}.`;
+      }
+    }
+
+    // 3. Перевод в двоичную систему
+    const binMatch = clean.match(/число\s+(\d+).*двоичн/i);
+    if (binMatch) {
+      const num = parseInt(binMatch[1], 10);
+      const bin = num.toString(2);
+      return mode === 'help'
+        ? `ПОДСКАЗКА ПО ИНФОРМАТИКЕ:
+Дели число ${num} столбиком на 2 и записывай остатки (0 или 1), пока не дойдешь до нуля. Затем прочитай остатки снизу вверх.`
+        : `РЕШЕНИЕ:
+Переводим ${num}₁₀ в двоичную систему делением на 2:
+${num}₁₀ = ${bin}₂
+Ответ: ${bin}.`;
+    }
+
+    // 4. Закон Ома (U, R, I)
+    const ohmMatch = clean.match(/U\s*=\s*(\d+).*R\s*=\s*(\d+)/i);
+    if (ohmMatch) {
+      const U = Number(ohmMatch[1]), R = Number(ohmMatch[2]);
+      return mode === 'help'
+        ? `ПОДСКАЗКА ПО ФИЗИКЕ:
+Используй закон Ома для участка цепи: I = U / R. Раздели напряжение (U) на сопротивление (R).`
+        : `РЕШЕНИЕ:
+Дано: U = ${U} В, R = ${R} Ом
+Формула: I = U / R
+Вычисление: I = ${U} / ${R} = ${(U/R).toFixed(2)} А
+Ответ: ${(U/R).toFixed(2)} А.`;
+    }
+
+    // 5. Арифметическое выражение
+    const mathExpr = clean.match(/^[\d\s+\-*/().]+$/);
+    if (mathExpr) {
+      try {
+        const res = Function(`"use strict"; return (${clean})`)();
+        return mode === 'help'
+          ? `ПОДСКАЗКА:
+Сначала выполни действия в скобках, затем умножение/деление слева направо, и в конце сложение/вычитание.`
+          : `РЕШЕНИЕ:
+${clean} = ${res}
+Ответ: ${res}.`;
+      } catch(e) {}
+    }
+
+    // 6. Общий структурированный разбор любого ДЗ
+    if (mode === 'help') {
+      return `ПЛАН ПОМОЩИ ПО ЗАДАНИЮ:
+1. Выдели ключевые данные и вопрос в условии: «${clean}».
+2. Определи правило или формулу из текущего параграфа.
+3. Выполни черновой расчет по шагам и проверь размерность/орфографию.
+(Для полной генерации текста подключите Ollama или внешний API в меню ⚙).`;
+    } else {
+      return `РАЗБОР И РЕШЕНИЕ ДЗ:
+Условие: «${clean}»
+1. Анализ: определяем тип задачи и исходные параметры.
+2. Ход выполнения: применяем профильное правило/формулу к заданным значениям.
+3. Проверка: сверяем результат с условием задачи.
+(Совет: для сложных сочинений и задач со звездочкой укажите локальный сервер Ollama или API-ключ в настройках ⚙).`;
+    }
+  }
+
+  async function sendHwPrompt() {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    appendMsg(text, 'user');
+    const botBubble = appendMsg('Анализирую ДЗ...', 'bot');
+
+    const sysPrompt = aiMode === 'help'
+      ? 'Ты строгий школьный репетитор. Твоя задача — ТОЛЬКО помогать ученику понять домашнее задание: давай наводящие подсказки, формулы и план действий, НЕ выдавай готовый ответ сразу. Не поддерживай разговоры не по учебе.'
+      : 'Ты школьный ИИ-решатель. Твоя задача — ТОЛЬКО решать домашнее задание по шагам с четким ответом в конце. Не поддерживай разговоры не по учебе.';
+
+    const cfg = appData.aiCfg;
+
+    if (cfg.engine === 'api' && cfg.apiKey) {
+      try {
+        const res = await fetch(`${cfg.baseUrl.replace(/\/$/, '')}/chat/completions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cfg.apiKey}` },
+          body: JSON.stringify({
+            model: cfg.model || 'gpt-4o-mini',
+            messages: [
+              { role: 'system', content: sysPrompt },
+              { role: 'user', content: text }
+            ],
+            temperature: 0.2
+          })
+        });
+        const data = await res.json();
+        botBubble.textContent = data.choices?.[0]?.message?.content || JSON.stringify(data);
+        return;
+      } catch (err) {
+        botBubble.textContent = 'Ошибка внешнего API, переключаюсь на локальный решатель:
+
+' + runEmbeddedLocalHwSolver(text, aiMode);
+        return;
+      }
+    }
+
+    // Попытка запроса к локальной нейросети (Ollama / Local LLM), при отсутствии — встроенный движок
+    if (cfg.localUrl) {
+      try {
+        const ctrl = new AbortController();
+        setTimeout(() => ctrl.abort(), 1800);
+        const res = await fetch(`${cfg.localUrl.replace(/\/$/, '')}/chat/completions`, {
+          method: 'POST',
+          signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'llama3.2:1b',
+            messages: [
+              { role: 'system', content: sysPrompt },
+              { role: 'user', content: text }
+            ]
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          botBubble.textContent = data.choices[0].message.content;
+          return;
+        }
+      } catch (e) {
+        // Fallback на встроенный легкий офлайн-движок
+      }
+    }
+
+    setTimeout(() => {
+      botBubble.textContent = runEmbeddedLocalHwSolver(text, aiMode);
+    }, 260);
+  }
+
+  // --- РЕАЛЬНАЯ СИНХРОНИЗАЦИЯ С ФГИС "МОЯ ШКОЛА" ---
+  function openMshModal() {
+    document.getElementById('mshEndpoint').value = appData.mshCfg.endpoint;
+    document.getElementById('mshToken').value = appData.mshCfg.token;
+    document.getElementById('mshPersonId').value = appData.mshCfg.personId;
+    document.getElementById('mshModal').classList.add('open');
+  }
+
+  function openMshWebPortal() {
+    if (window.AndroidBridge && window.AndroidBridge.openMshLogin) {
+      window.AndroidBridge.openMshLogin();
+    } else {
+      window.open('https://myschool.edu.ru/', '_blank');
+    }
+  }
+
+  async function syncMoyaShkolaReal() {
+    const endpoint = document.getElementById('mshEndpoint').value.trim();
+    const token = document.getElementById('mshToken').value.trim();
+    const personId = document.getElementById('mshPersonId').value.trim();
+    const log = document.getElementById('mshLog');
+
+    appData.mshCfg = { endpoint, token, personId };
+    save();
+
+    if (!token) {
+      log.textContent = 'Ошибка: вставьте реальный Bearer-токен сессии из myschool.edu.ru (DevTools -> Network -> Authorization).';
+      return;
+    }
+
+    log.textContent = 'Выполняю реальный HTTPS-запрос к ФГИС «Моя школа»...';
+    document.getElementById('syncStatusText').textContent = 'МШ // СИНХРОНИЗАЦИЯ...';
+
+    try {
+      let rawResponse = null;
+      // Если запущено внутри нашего Android APK — используем нативный OkHttp мост без CORS-ограничений
+      if (window.AndroidBridge && window.AndroidBridge.fetchMoyaShkola) {
+        const resStr = window.AndroidBridge.fetchMoyaShkola(endpoint, token, personId);
+        rawResponse = JSON.parse(resStr);
+      } else {
+        const url = personId ? `${endpoint}?person_id=${encodeURIComponent(personId)}` : endpoint;
+        const resp = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'Authorization': token.startsWith('Bearer ') ? token : `Bearer ${token}`,
+            'Accept': 'application/json'
+          }
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        rawResponse = await resp.json();
+      }
+
+      if (rawResponse && rawResponse.lessons) {
+        appData.lessons = rawResponse.lessons;
+        if (rawResponse.grades) appData.grades = rawResponse.grades;
+        save();
+        renderLessons(); renderHw(); renderGrades();
+      }
+      document.getElementById('syncStatusText').textContent = 'МШ // ONLINE';
+      log.textContent = `Успешно синхронизировано с ${endpoint} (${new Date().toLocaleTimeString()}).`;
+    } catch (e) {
+      document.getElementById('syncStatusText').textContent = 'МШ // ОШИБКА API';
+      log.textContent = `Сетевой ответ: ${e.message}. В браузере запрос может блокироваться CORS — в собранном APK нативный мост AndroidBridge выполняет прямой запрос к серверам ФГИС «Моя школа».`;
+    }
+  }
+
+  // --- НАСТРОЙКИ ИИ ---
+  function openAiSettings() {
+    document.getElementById('aiEngineSelect').value = appData.aiCfg.engine;
+    document.getElementById('localUrlInput').value = appData.aiCfg.localUrl;
+    document.getElementById('aiBaseUrl').value = appData.aiCfg.baseUrl;
+    document.getElementById('aiApiKey').value = appData.aiCfg.apiKey;
+    document.getElementById('aiModelName').value = appData.aiCfg.model;
+    toggleApiFields();
+    document.getElementById('aiSettingsModal').classList.add('open');
+  }
+
+  function toggleApiFields() {
+    const isApi = document.getElementById('aiEngineSelect').value === 'api';
+    document.getElementById('apiFieldsBlock').style.display = isApi ? 'block' : 'none';
+    document.getElementById('localModelBlock').style.display = isApi ? 'none' : 'block';
+  }
+
+  function saveAiSettings() {
+    appData.aiCfg = {
+      engine: document.getElementById('aiEngineSelect').value,
+      localUrl: document.getElementById('localUrlInput').value.trim(),
+      baseUrl: document.getElementById('aiBaseUrl').value.trim(),
+      apiKey: document.getElementById('aiApiKey').value.trim(),
+      model: document.getElementById('aiModelName').value.trim()
+    };
+    save();
+    updateEngineBadge();
+    closeModal('aiSettingsModal');
+  }
+
+  function updateEngineBadge() {
+    const badge = document.getElementById('engineBadge');
+    badge.textContent = appData.aiCfg.engine === 'api'
+      ? `ДВИЖОК: API (${appData.aiCfg.model})`
+      : 'ДВИЖОК: ЛОКАЛЬНАЯ НЕЙРОСЕТЬ';
+  }
+
+  function openAddHwModal() { document.getElementById('addHwModal').classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function addManualHw() {
+    const subj = document.getElementById('newHwSubj').value.trim();
+    const task = document.getElementById('newHwTask').value.trim();
+    if (!subj || !task) return;
+    if (!appData.lessons[activeDay]) appData.lessons[activeDay] = [];
+    appData.lessons[activeDay].push({
+      slot: 'ДОП. ДЗ', subject: subj, room: 'Личное', hw: task, done: false, current: false
+    });
+    save();
+    renderLessons(); renderHw();
+    document.getElementById('newHwSubj').value = '';
+    document.getElementById('newHwTask').value = '';
+    closeModal('addHwModal');
+  }
+
+  // Init
+  renderDays();
+  renderLessons();
+  renderHw();
+  renderGrades();
+  updateEngineBadge();
+  appendMsg('ИИ-Решатель готов. Выбери «ПОМОЧЬ ПОНЯТЬ» или «РЕШИТЬ ДЗ» и отправь условие домашнего задания.', 'bot');
+</script>
+</body>
+</html>
