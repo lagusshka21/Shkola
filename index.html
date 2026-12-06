@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Дневник</title>
+<style>
+:root{--bg:#000;--card:#121212;--bd:#262626;--fg:#fff;--mut:#8a8a8a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow-x:hidden;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Roboto",sans-serif}
+.mono{font-family:"Courier New",monospace;letter-spacing:.08em;text-transform:uppercase}
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;font-size:12px;color:var(--mut)}
+#st{display:flex;align-items:center;gap:10px}
+#dots{width:30px;height:12px;image-rendering:pixelated}
+button{font:inherit;color:inherit;cursor:pointer}
+.ib{background:none;border:1px solid var(--bd);border-radius:999px;padding:6px 12px;font-size:12px}
+main{flex:1;overflow-y:auto;padding:0 16px 130px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:14px 16px;margin-bottom:10px}
+.card.on{background:#fff;color:#000;border-color:#fff}
+.card .t{font-size:17px;font-weight:600}.card .s{font-size:12px;color:var(--mut);margin-top:4px}
+.card.on .s{color:#444}
+.day{margin:18px 4px 8px;font-size:12px;color:var(--mut)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.badge{border:1px solid currentColor;border-radius:999px;padding:2px 10px;font-size:12px}
+.mark{font-family:"Courier New",monospace;font-size:26px;font-weight:700;min-width:34px;text-align:center}
+.empty{color:var(--mut);text-align:center;padding:50px 0;font-size:13px}
+#nav{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;align-items:center;padding:0 14px}
+#pill{position:relative;display:grid;grid-template-columns:repeat(4,1fr);flex:1;max-width:340px;background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:4px}
+#ind{position:absolute;top:5px;bottom:5px;left:5px;width:25%;background:#fff;border-radius:999px}
+#pill button{position:relative;z-index:1;min-width:0;background:none;border:0;padding:11px 0;font-size:11px;color:var(--mut);transition:color .2s}
+#pill button.on{color:#000}
+#add{width:50px;height:50px;border-radius:50%;background:#fff;color:#000;border:0;font-size:26px;line-height:1}
+.fld{width:100%;background:#000;color:#fff;border:1px solid var(--bd);border-radius:14px;padding:11px 13px;font:inherit;margin-bottom:8px}
+.btn{background:#fff;color:#000;border:0;border-radius:999px;padding:11px 18px;font-weight:600}
+.btn.g{background:none;color:#fff;border:1px solid var(--bd)}
+.seg{display:flex;border:1px solid var(--bd);border-radius:999px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;border-radius:999px;padding:8px;font-size:12px;color:var(--mut)}
+.seg button.on{background:#fff;color:#000}
+#chat{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.m{padding:10px 14px;border-radius:18px;white-space:pre-wrap;max-width:92%;font-size:15px}
+.m.u{align-self:flex-end;background:#fff;color:#000}
+.m.a{align-self:flex-start;background:var(--card);border:1px solid var(--bd)}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:flex-end;z-index:9}
+#sheet>div{background:var(--card);border:1px solid var(--bd);border-radius:24px 24px 0 0;width:100%;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:90%;overflow:auto}
+label{display:block;font-size:11px;color:var(--mut);margin:6px 2px 4px}
+
+/* кнопки: белый контур, глянцевые дуги в углах, чёткая сансерифная подпись */
+.mono.btn,.mono.ib,.seg.mono,#pill button.mono{font-family:inherit;text-transform:none;letter-spacing:0}
+.btn,.ib,#st,#add,.seg button.on{position:relative}
+.btn,.ib{font-weight:700;border:1px solid #fff;transition:transform .12s ease,opacity .12s}
+.btn{padding:13px 22px;font-size:15px}
+.btn.g{background:#000;color:#fff}
+.ib{background:#000;color:#fff;font-size:13px;padding:9px 16px;border-radius:999px}
+#st{border:1px solid #fff;border-radius:999px;padding:7px 14px;color:#fff;font:600 13px/1 system-ui,sans-serif;text-transform:none;letter-spacing:0}
+#st .mono{text-transform:none}
+.seg{border-color:#fff;padding:4px}
+.seg button{font-weight:600;font-size:14px;padding:10px;color:#fff;position:relative;transition:color .2s}
+.seg button.on{color:#000}
+#pill{border-color:#fff;background:#000;padding:5px}
+#pill button{font:600 14px/1 system-ui,sans-serif;color:#fff;padding:15px 0}
+#ind{top:5px;bottom:5px;color:#000}
+#add{width:56px;height:56px;border:1px solid #fff;font-weight:300;transition:transform .12s ease}
+.btn:active,.ib:active,#add:active,.seg button:active{transform:scale(.95)}
+.btn::after,.ib::after,#st::after,#add::after,#ind::after,.seg button.on::after{content:"";position:absolute;inset:3px;border:1.5px solid currentColor;border-radius:inherit;pointer-events:none;
+ -webkit-mask:linear-gradient(135deg,#000 0,#000 16%,transparent 30%,transparent 70%,#000 84%,#000 100%);mask:linear-gradient(135deg,#000 0,#000 16%,transparent 30%,transparent 70%,#000 84%,#000 100%)}
+#st::after{inset:2px}
+.card{border-style:dotted;border-width:1.5px;border-color:#5a5a5a}
+.card.on{border-style:solid}
+
+/* плавность: нажатие, шторка, первое появление */
+.btn,.ib,#add,.seg button,.badge,#pill button{touch-action:manipulation;transition:transform .45s cubic-bezier(.34,1.56,.64,1),opacity .2s,color .25s,background-color .25s}
+.btn:active,.ib:active,#add:active,.seg button:active,.badge:active,#pill button:active{transform:scale(.93);opacity:.85;transition-duration:.09s,.09s,.25s,.25s}
+#sheet{visibility:hidden;opacity:0;transition:opacity .3s ease,visibility 0s linear .4s}
+#sheet.open{visibility:visible;opacity:1;transition:opacity .3s ease}
+#sheet>div{transform:translateY(40px) scale(.98);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.2,1),opacity .3s ease}
+#sheet.open>div{transform:none;opacity:1}
+.m:last-child{animation:pop .4s cubic-bezier(.2,.9,.2,1) backwards}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.96)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+#top{animation:rise .6s cubic-bezier(.2,.9,.2,1) backwards}
+#v{animation:rise .7s cubic-bezier(.2,.9,.2,1) .08s backwards}
+#nav{animation:rise .8s cubic-bezier(.2,.9,.2,1) .18s backwards}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+
+/* поле срока и формы */
+#days{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:none}
+#days::-webkit-scrollbar{display:none}
+.dy{position:relative;flex:0 0 66px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 0;background:#000;color:#fff;border:1px solid #fff;border-radius:22px;scroll-snap-align:center;touch-action:manipulation;transition:transform .45s cubic-bezier(.34,1.56,.64,1),background-color .25s,color .25s}
+.dy b{font-size:22px;line-height:1.1;font-weight:700}
+.dy small{font-size:11px;opacity:.7}
+.dy:active{transform:scale(.93);transition-duration:.09s,.25s,.25s}
+.dy.on{background:#fff;color:#000}
+.dy.on small{opacity:.65}
+.dy.on::after{content:"";position:absolute;inset:3px;border:1.5px solid currentColor;border-radius:inherit;pointer-events:none;
+ -webkit-mask:linear-gradient(135deg,#000 0,#000 16%,transparent 30%,transparent 70%,#000 84%,#000 100%);mask:linear-gradient(135deg,#000 0,#000 16%,transparent 30%,transparent 70%,#000 84%,#000 100%)}
+.fld{border-radius:18px;transition:border-color .2s,box-shadow .2s}
+.fld:focus{outline:none;border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+.fld.err{border-color:#fff;animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+</style></head><body>
+<div id="app">
+ <div id="top"><div id="st" class="mono"><canvas id="dots" width="10" height="4"></canvas><span id="stx">Не синхр.</span></div>
+ <div><button class="ib mono" id="cfg">Настр.</button> <button class="ib mono" id="sync">Синхр.</button></div></div>
+ <main id="v"></main>
+</div>
+<div id="nav"><div id="pill"><div id="ind"></div>
+ <button class="mono on" data-t="0">Уроки</button><button class="mono" data-t="1">ДЗ</button><button class="mono" data-t="2">Оценки</button><button class="mono" data-t="3">ИИ</button></div>
+ <button id="add" aria-label="Добавить задание">+</button></div>
+<div id="sheet"><div id="sh"></div></div>
+<script>
+const $=s=>document.querySelector(s),LS=localStorage;
+const J=(k,d)=>{try{return JSON.parse(LS.getItem(k))||d}catch(e){return d}};
+const S=(k,v)=>LS.setItem(k,JSON.stringify(v));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let tab=0,mode='help',chat=J('chat',[]);
+const D={lessons:J('lessons',[]),hw:J('hw',[]),marks:J('marks',[])};
+const cfg=()=>J('cfg',{ep:'https://myschool.edu.ru/api/family/web/v1/schedule',token:'',pid:'',ollama:'llama3.2',base:'',key:'',model:''});
+
+/* pixel indicator (canvas) */
+function dots(state){const c=$('#dots').getContext('2d');c.clearRect(0,0,10,4);
+ const n=state==='ok'?10:state==='busy'?5:state==='err'?3:1;
+ for(let i=0;i<10;i++){c.fillStyle=i<n?'#fff':'#262626';c.fillRect(i,1+(i%2),1,1)}}
+function status(s,t){dots(s);$('#stx').textContent=t}
+dots('idle');
+
+/* срок */
+const WD=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],MO=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function dayList(){const a=[{v:'',a:'Без',n:'—',m:'срока'}],t=new Date();
+ for(let i=0;i<21;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i);a.push({v:iso(d),a:i===0?'Сегодня':i===1?'Завтра':WD[d.getDay()],n:d.getDate(),m:MO[d.getMonth()]})}return a}
+function fmtDue(v){if(!v)return'без срока';const [y,m,d]=v.split('-').map(Number);if(!y)return v;const x=new Date(y,m-1,d);return WD[x.getDay()]+', '+d+' '+MO[m-1]}
+/* views */
+function lessonsV(){
+ if(!D.lessons.length)return'<div class="empty mono">Нет уроков.<br>Нажмите «Синхр.»</div>';
+ const g={};D.lessons.forEach(l=>(g[l.date]=g[l.date]||[]).push(l));
+ const today=new Date().toISOString().slice(0,10);
+ return Object.keys(g).sort().map(d=>`<div class="day mono">${esc(d)}</div>`+g[d].sort((a,b)=>(a.time||'').localeCompare(b.time||'')).map(l=>
+ `<div class="card ${d===today?'on':''}"><div class="row"><div class="t">${esc(l.subject)}</div><span class="badge mono">${esc(l.time||'')}</span></div><div class="s mono">${esc(l.room||'')}</div></div>`).join('')).join('');}
+function hwV(){
+ if(!D.hw.length)return'<div class="empty mono">Заданий нет. Нажмите +</div>';
+ return D.hw.map((h,i)=>`<div class="card ${h.done?'':'on'}"><div class="row"><div><div class="t" style="${h.done?'text-decoration:line-through;opacity:.5':''}">${esc(h.subject)}</div><div class="s">${esc(h.text)}</div></div>
+ <div style="display:flex;gap:6px"><button class="badge mono" style="background:none" data-ask="${i}">ИИ</button><button class="badge mono" style="background:none" data-done="${i}">${h.done?'Вернуть':'Готово'}</button></div></div><div class="s mono">до ${esc(h.due?fmtDue(h.due):'—')}</div></div>`).join('');}
+function marksV(){
+ if(!D.marks.length)return'<div class="empty mono">Оценок нет</div>';
+ const by={};D.marks.forEach(m=>(by[m.subject]=by[m.subject]||[]).push(m));
+ return Object.entries(by).map(([s,a])=>{const avg=(a.reduce((x,m)=>x+Number(m.value||0),0)/a.length).toFixed(2);
+ return`<div class="card"><div class="row"><div class="t">${esc(s)}</div><span class="badge mono">ср. ${avg}</span></div>
+ <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${a.map(m=>`<span class="mark">${esc(m.value)}</span>`).join('')}</div></div>`}).join('');}
+function aiV(){
+ return`<div class="seg mono"><button data-m="help" class="${mode==='help'?'on':''}">Помочь понять</button><button data-m="solve" class="${mode==='solve'?'on':''}">Решить ДЗ</button></div>
+ <div id="chat">${chat.length?chat.map(m=>`<div class="m ${m.r==='user'?'u':'a'}">${esc(m.c)}</div>`).join(''):'<div class="empty mono">Только домашние задания.<br>Введите задачу.</div>'}</div>
+ <textarea id="q" class="fld" rows="3" placeholder="Например: 2x+6=14, 255 в двоичную, 15*4+3"></textarea>
+ <div class="row"><button class="btn g mono" id="clr">Очистить</button><button class="btn mono" id="go">Спросить</button></div>`;}
+const BT=()=>[...document.querySelectorAll('#pill button')];
+const EZ='cubic-bezier(.3,.8,.3,1)';
+function setInd(a,n,ms){const i=$('#ind');i.style.transition=ms?`left ${ms}s ${EZ},width ${ms}s ${EZ}`:'none';
+ i.style.left=`calc(5px + ${a}*(100% - 10px)/4)`;i.style.width=`calc(${n}*(100% - 10px)/4)`}
+function placeInd(){setInd(tab,1,0)}
+function moveInd(from,to){setInd(Math.min(from,to),Math.abs(to-from)+1,.17);setTimeout(()=>setInd(to,1,.22),150)}
+let busy=false;
+async function go(n){if(n===tab||busy)return;busy=true;
+ const dir=n>tab?1:-1,from=tab,v=$('#v');tab=n;moveInd(from,n);
+ BT().forEach((b,i)=>b.classList.toggle('on',i===n));
+ await v.animate([{transform:'translateX(0)',opacity:1},{transform:`translateX(${-dir*30}%)`,opacity:0}],{duration:160,easing:'ease-in',fill:'forwards'}).finished;
+ render();
+ await v.animate([{transform:`translateX(${dir*30}%)`,opacity:0},{transform:'translateX(0)',opacity:1}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'}).finished;
+ v.getAnimations().forEach(a=>a.cancel());busy=false}
+function render(){
+ document.querySelectorAll('#pill button').forEach((b,i)=>b.classList.toggle('on',i===tab));
+ $('#v').innerHTML=[lessonsV,hwV,marksV,aiV][tab]();
+ $('#add').style.display=tab===3?'none':'';
+ if(tab===3){const c=$('#chat');c.lastElementChild?.scrollIntoView()}}
+document.querySelectorAll('#pill button').forEach(b=>b.onclick=()=>go(+b.dataset.t));
+
+/* sheet */
+const sheet=h=>{$('#sh').innerHTML=h;$('#sheet').classList.add('open')};
+const close=()=>$('#sheet').classList.remove('open');
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
+$('#add').onclick=()=>{sheet(`<div class="t" style="font-weight:600;margin-bottom:10px">Новое задание</div>
+ <input id="a1" class="fld" placeholder="Предмет"><textarea id="a2" class="fld" rows="3" placeholder="Что задано"></textarea>
+ <div class="row" style="margin:6px 2px 6px"><span class="mono" style="font-size:11px;color:var(--mut)">Срок</span><span id="dv" class="mono" style="font-size:12px"></span></div>
+ <div id="days">${dayList().map(d=>`<button class="dy" data-v="${d.v}"><small>${d.a}</small><b>${d.n}</b><small>${d.m}</small></button>`).join('')}</div>
+ <button class="btn mono" id="ok" style="width:100%;margin-top:6px">Добавить</button>`);
+ let due=dayList()[2].v;
+ const mark=()=>{document.querySelectorAll('.dy').forEach(b=>b.classList.toggle('on',b.dataset.v===due));$('#dv').textContent=fmtDue(due)};
+ $('#days').onclick=e=>{const b=e.target.closest('.dy');if(!b)return;due=b.dataset.v;mark();b.scrollIntoView({inline:'center',behavior:'smooth',block:'nearest'})};
+ mark();setTimeout(()=>document.querySelector('.dy.on')?.scrollIntoView({inline:'center',block:'nearest'}),50);
+ $('#ok').onclick=()=>{const s=$('#a1').value.trim(),t=$('#a2').value.trim();
+ if(!s||!t){[!s&&'#a1',!t&&'#a2'].filter(Boolean).forEach(x=>{const el=$(x);el.classList.remove('err');void el.offsetWidth;el.classList.add('err')});return}
+ D.hw.unshift({subject:s,text:t,due:due,done:false,manual:true});S('hw',D.hw);close();tab===1?render():go(1)}};
+$('#cfg').onclick=()=>{const c=cfg();sheet(`<div class="t" style="font-weight:600;margin-bottom:6px">Настройки</div>
+ <label class="mono">Моя школа: endpoint</label><input id="c1" class="fld" value="${esc(c.ep)}">
+ <label class="mono">Bearer-токен</label><input id="c2" class="fld" value="${esc(c.token)}">
+ <label class="mono">person_id</label><input id="c3" class="fld" value="${esc(c.pid)}">
+ <button class="btn g mono" id="lg" style="margin-bottom:14px">Войти через сайт</button>
+ <label class="mono">Ollama: модель (127.0.0.1:11434)</label><input id="c4" class="fld" value="${esc(c.ollama)}">
+ <label class="mono">Облако: Base URL</label><input id="c5" class="fld" placeholder="https://api.openai.com/v1" value="${esc(c.base)}">
+ <label class="mono">API Key</label><input id="c6" type="password" class="fld" value="${esc(c.key)}">
+ <label class="mono">Model</label><input id="c7" class="fld" value="${esc(c.model)}">
+ <button class="btn mono" id="sv">Сохранить</button>`);
+ $('#lg').onclick=()=>{
+  if(!window.AndroidBridge){$('#lg').textContent='Работает только в APK';status('err','Нужен Android');return}
+  if(typeof AndroidBridge.openLogin!=='function'){$('#lg').textContent='Пересоберите APK';status('err','Старый APK');return}
+  try{status('busy','Открываю сайт');close();setTimeout(()=>{try{AndroidBridge.openLogin()}catch(e){status('err','Вход не открылся')}},250)}catch(e){status('err','Вход не открылся')}};
+ $('#sv').onclick=()=>{S('cfg',{ep:$('#c1').value.trim(),token:$('#c2').value.trim(),pid:$('#c3').value.trim(),ollama:$('#c4').value.trim(),base:$('#c5').value.trim(),key:$('#c6').value.trim(),model:$('#c7').value.trim()});close()}};
+
+/* hw actions (delegation) */
+$('#v').onclick=e=>{const t=e.target;
+ if(t.dataset.done!==undefined){const h=D.hw[+t.dataset.done];h.done=!h.done;S('hw',D.hw);render()}
+ else if(t.dataset.ask!==undefined){const h=D.hw[+t.dataset.ask];go(3).then(()=>{$('#q').value=h.subject+': '+h.text})}
+ else if(t.dataset.m){mode=t.dataset.m;render()}
+ else if(t.id==='clr'){chat=[];S('chat',chat);render()}
+ else if(t.id==='go')ask()};
+
+/* sync with myschool via native bridge */
+$('#sync').onclick=async()=>{
+ const c=cfg();
+ if(!window.AndroidBridge)return status('err','Нужен Android');
+ if(!c.ep||!c.token)return status('err','Нет токена');
+ status('busy','Загрузка');
+ try{
+  const raw=AndroidBridge.fetch(c.ep,c.token,c.pid);
+  const r=JSON.parse(raw);
+  if(r.error)throw new Error(r.error);
+  const b=r.body!==undefined?r.body:r;
+  const data=typeof b==='string'?JSON.parse(b):b;
+  parse(data);
+  S('lessons',D.lessons);S('hw',D.hw);S('marks',D.marks);
+  status('ok','Синхр. '+new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}));render();
+ }catch(e){status('err',String(e.message||e).slice(0,24))}};
+/* tolerant parser: accepts common shapes of schedule / marks / homework */
+function parse(d){
+ const arr=x=>Array.isArray(x)?x:[];
+ const ls=arr(d.response||d.lessons||d.payload||d.data||d.items||(Array.isArray(d)?d:[]));
+ const L=[],M=[];const H=[...D.hw.filter(h=>h.manual)];
+ ls.forEach(x=>{const subj=x.subject_name||x.subject?.name||x.subject||x.title;if(!subj)return;
+  const date=(x.date||x.start_at||x.begin_date||'').toString().slice(0,10);
+  L.push({date,subject:subj,time:(x.start_at||x.begin_time||x.time||'').toString().slice(11,16)||x.time||'',room:x.room_name||x.room||''});
+  const hw=x.homework||x.homeworks;
+  (Array.isArray(hw)?hw:hw?[hw]:[]).forEach(h=>H.push({subject:subj,text:h.description||h.text||h,due:date,done:false}));
+  arr(x.marks).forEach(m=>M.push({subject:subj,value:m.value||m}));
+ });
+ if(L.length)D.lessons=L;if(M.length)D.marks=M;D.hw=H.length?H:D.hw;
+ D.hw.forEach(h=>{if(h.manual===undefined)h.manual=h.manual||false});
+}
+document.addEventListener('visibilitychange',()=>{});
+window.onNativeAuth=t=>{const c=cfg();c.token=t;S('cfg',c);status('ok','Токен получен')};
+
+/* AI: local solver */
+function solveLocal(q,steps){
+ const s=q.toLowerCase().replace(/,/g,'.').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').trim();
+ let m;
+ if(m=s.match(/(\d+)\s*(?:из\s*(\d+)\s*)?(?:в|->|→)\s*(?:двоичн|восьмерич|шестнадцатерич|\d+)/)){}
+ if(m=s.match(/(\d+)(?:\s*\((\d+)\))?\s*(?:в|->)\s*(двоичн\w*|восьмерич\w*|шестнадцатерич\w*|десятичн\w*)/)){
+  const from=m[2]?+m[2]:10,to=/двоич/.test(m[3])?2:/восьм/.test(m[3])?8:/шестн/.test(m[3])?16:10,n=parseInt(m[1],from),r=n.toString(to).toUpperCase();
+  return steps?`Переводим ${m[1]} (осн. ${from}) в систему с основанием ${to}.\n1) В десятичной: ${n}.\n2) Делим на ${to} с остатком, читаем остатки снизу вверх.\nОтвет: ${r}`:`Подсказка: делите число на ${to}, записывайте остатки и читайте их снизу вверх.`;}
+ const q2=s.replace(/\s+/g,'');
+ if(/^[\d+\-*/().^]+$/.test(q2)&&/[+\-*/^]/.test(q2)){try{const v=Function('"use strict";return('+q2.replace(/\^/g,'**')+')')();
+  return steps?`Считаем по порядку действий: скобки → степень → ×,÷ → +,−.\nОтвет: ${+v.toFixed(10)}`:'Подсказка: сначала скобки, потом степень, умножение и деление, затем сложение и вычитание.'}catch(e){}}
+ if(m=q2.match(/^([+-]?\d*\.?\d*)x\^?2([+-]\d*\.?\d*)x([+-]\d*\.?\d*)=0$/)||q2.match(/^([+-]?\d*\.?\d*)x\^2([+-]\d*\.?\d*)x([+-]\d*\.?\d*)=0$/)){
+  const n=v=>v===''||v==='+'?1:v==='-'?-1:+v,a=n(m[1]),b=n(m[2]),c=+m[3],D_=b*b-4*a*c;
+  if(!steps)return'Подсказка: квадратное уравнение ax²+bx+c=0. Найдите дискриминант D=b²−4ac и посмотрите на его знак.';
+  if(D_<0)return`D = ${b}² − 4·${a}·${c} = ${D_} < 0.\nВещественных корней нет.`;
+  const x1=(-b+Math.sqrt(D_))/(2*a),x2=(-b-Math.sqrt(D_))/(2*a);
+  return`a=${a}, b=${b}, c=${c}\nD = b² − 4ac = ${D_}\nx = (−b ± √D) / 2a\nОтвет: x₁ = ${+x1.toFixed(6)}, x₂ = ${+x2.toFixed(6)}`;}
+ if(m=q2.match(/^([+-]?\d*\.?\d*)x([+-]\d+\.?\d*)?=([+-]?\d+\.?\d*)(?:x([+-]\d*\.?\d*))?$/)){
+  const n=v=>v===''||v==='+'||v===undefined?1:v==='-'?-1:+v,a=n(m[1]),b=+(m[2]||0),c=+m[3];
+  if(m[4]!==undefined)return null;
+  if(a===0)return null;
+  return steps?`${a}x ${b>=0?'+':'−'} ${Math.abs(b)} = ${c}\n1) Переносим свободный член: ${a}x = ${c} − (${b}) = ${c-b}\n2) Делим на ${a}.\nОтвет: x = ${+((c-b)/a).toFixed(6)}`:'Подсказка: перенесите числа без x вправо (сменив знак), затем разделите обе части на коэффициент при x.';}
+ if(m=s.match(/(?:скорост\w*|v)\D*[:=]?\s*.*?(\d+\.?\d*)\s*(?:м|км).*?(\d+\.?\d*)\s*(?:с|ч|сек|час)/)&&/скорост/.test(s)){
+  const S_=+m[1],t=+m[2];return steps?`v = s / t = ${S_} / ${t} = ${+(S_/t).toFixed(4)}`:'Формула: v = s / t. Подставьте путь и время в одинаковых единицах.'}
+ if(/закон ома|напряжени|сопротивлени/.test(s))return steps?null:'Формула: I = U / R. Выразите нужную величину: U = I·R, R = U / I.';
+ return null}
+
+/* AI: engines */
+const SYS=m=>'Ты помощник только по школьным домашним заданиям. На любые другие темы вежливо отказывай. Отвечай по-русски. '+(m==='help'?'Режим «Помочь понять»: дай наводящие вопросы, подсказки и нужные формулы, но НЕ давай готовый ответ.':'Режим «Решить ДЗ»: дай подробное пошаговое решение и итоговый ответ.');
+async function chatApi(url,key,model,msgs){
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),key?60000:45000);
+ const r=await fetch(url,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})},body:JSON.stringify({model,messages:msgs,temperature:.3})});
+ clearTimeout(to);if(!r.ok)throw new Error('HTTP '+r.status);
+ return(await r.json()).choices[0].message.content}
+async function ask(){
+ const q=$('#q').value.trim();if(!q)return;
+ chat.push({r:'user',c:q});S('chat',chat);
+ chat.push({r:'assistant',c:'…'});render();
+ const c=cfg(),msgs=[{role:'system',content:SYS(mode)},...chat.slice(0,-1).slice(-8).map(m=>({role:m.r,content:m.c}))];
+ let out=null,src='';
+ try{out=solveLocal(q,mode==='solve');if(out)src='локально'}catch(e){}
+ if(!out){try{out=await chatApi('http://127.0.0.1:11434/v1/chat/completions','',c.ollama||'llama3.2',msgs);src='Ollama'}catch(e){}}
+ if(!out&&c.base&&c.model){try{out=await chatApi(c.base.replace(/\/$/,'')+'/chat/completions',c.key,c.model,msgs);src='облако'}catch(e){out='Ошибка облака: '+e.message}}
+ if(!out)out='Не удалось решить. Запустите Ollama на устройстве или укажите облачный API в настройках.';
+ chat[chat.length-1]={r:'assistant',c:out+(src?`\n\n[${src}]`:'')};S('chat',chat);render()}
+render();placeInd();addEventListener('resize',placeInd);
+</script></body></html>
