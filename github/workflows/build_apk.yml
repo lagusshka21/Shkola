@@ -1,0 +1,306 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.4'
+
+      - name: Accept licenses and install SDK packages
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Generate Android project
+        run: |
+          mkdir -p app/src/main/assets app/src/main/java/com/example/diary
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "Diary"
+          include ':app'
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.1.4' apply false
+          }
+          EOF
+
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2g
+          android.useAndroidX=true
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'com.example.diary'
+              compileSdk 34
+              defaultConfig {
+                  applicationId 'com.example.diary'
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0'
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application
+                  android:label="Дневник"
+                  android:usesCleartextTraffic="true"
+                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/example/diary/MainActivity.java <<'EOF'
+          package com.example.diary;
+
+          import android.app.Activity;
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.webkit.CookieManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebResourceError;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.Button;
+          import android.widget.FrameLayout;
+          import android.widget.Toast;
+          import org.json.JSONObject;
+          import org.json.JSONTokener;
+          import java.io.BufferedReader;
+          import java.io.InputStream;
+          import java.io.InputStreamReader;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.net.URLEncoder;
+
+          public class MainActivity extends Activity {
+              private static final String APP_URL = "file:///android_asset/index.html";
+              private static final String LOGIN_URL = "https://myschool.edu.ru/";
+              private WebView web;
+              private Button done;
+              private boolean onLogin = false;
+              private String pendingToken = null;
+              private String staleToken = null;
+
+              @Override
+              protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  getWindow().setStatusBarColor(Color.BLACK);
+                  getWindow().setNavigationBarColor(Color.BLACK);
+                  web = new WebView(this);
+                  web.setBackgroundColor(Color.BLACK);
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setAllowFileAccess(true);
+                  s.setAllowUniversalAccessFromFileURLs(true);
+                  s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                  CookieManager.getInstance().setAcceptCookie(true);
+                  CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+                  web.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                          String sc = r.getUrl().getScheme();
+                          return !("http".equals(sc) || "https".equals(sc) || "file".equals(sc));
+                      }
+
+                      @Override
+                      public void onPageFinished(WebView v, String url) {
+                          if (url == null) return;
+                          if (url.startsWith("file:")) {
+                              if (pendingToken != null) {
+                                  String t = pendingToken;
+                                  pendingToken = null;
+                                  v.evaluateJavascript("window.onNativeAuth&&onNativeAuth(" + JSONObject.quote(t) + ")", null);
+                              }
+                          } else if (onLogin && url.contains("myschool.edu.ru")) {
+                              findToken(url, false);
+                          }
+                      }
+
+                      @Override
+                      public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                          if (onLogin && r.isForMainFrame()) {
+                              Toast.makeText(MainActivity.this, "Сайт не открылся: " + e.getDescription(), Toast.LENGTH_LONG).show();
+                          }
+                      }
+                  });
+                  FrameLayout root = new FrameLayout(this);
+                  root.setBackgroundColor(Color.BLACK);
+                  root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+                  done = new Button(this);
+                  done.setText("Готово, вернуться");
+                  done.setTextColor(Color.BLACK);
+                  done.setBackgroundColor(Color.WHITE);
+                  done.setVisibility(View.GONE);
+                  FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                  lp.bottomMargin = 64;
+                  root.addView(done, lp);
+                  done.setOnClickListener(v -> findToken(web.getUrl(), true));
+                  setContentView(root);
+                  web.loadUrl(APP_URL);
+              }
+
+              private String cookieToken(String url) {
+                  String ck = CookieManager.getInstance().getCookie(url != null ? url : LOGIN_URL);
+                  if (ck == null) return null;
+                  for (String p : ck.split(";")) {
+                      String[] kv = p.trim().split("=", 2);
+                      if (kv.length == 2 && kv[0].equals("aupd_token") && !kv[1].isEmpty()) return kv[1];
+                  }
+                  return null;
+              }
+
+              /** Looks for a token in cookies, then in localStorage. manual=true always returns to the app. */
+              private void findToken(String url, boolean manual) {
+                  String t = cookieToken(url);
+                  if (t != null && (manual || !t.equals(staleToken))) { finishLogin(t); return; }
+                  web.evaluateJavascript("(function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);"
+                      + "if(/token/i.test(k)){var v=localStorage.getItem(k);if(v&&v.length>20)return v}}}catch(e){}return ''})()",
+                      val -> {
+                          String found = null;
+                          try {
+                              Object o = new JSONTokener(val).nextValue();
+                              if (o instanceof String && ((String) o).length() > 20) {
+                                  String v = (String) o;
+                                  if (v.startsWith("{")) {
+                                      JSONObject j = new JSONObject(v);
+                                      v = j.optString("access_token", j.optString("token", ""));
+                                  }
+                                  if (v.length() > 20) found = v;
+                              }
+                          } catch (Exception ignored) { }
+                          if (found != null && (manual || !found.equals(staleToken))) finishLogin(found);
+                          else if (manual) {
+                              Toast.makeText(MainActivity.this, "Токен не найден. Вставьте его вручную в настройках.", Toast.LENGTH_LONG).show();
+                              closeLogin();
+                          }
+                      });
+              }
+
+              private void finishLogin(String t) {
+                  pendingToken = t;
+                  closeLogin();
+              }
+
+              private void closeLogin() {
+                  onLogin = false;
+                  done.setVisibility(View.GONE);
+                  web.loadUrl(APP_URL);
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (onLogin) closeLogin(); else super.onBackPressed();
+              }
+
+              public class AndroidBridge {
+                  @JavascriptInterface
+                  public String fetch(String endpoint, String token, String personId) {
+                      HttpURLConnection c = null;
+                      try {
+                          String u = endpoint;
+                          if (personId != null && !personId.isEmpty() && !u.contains("person_id")) {
+                              u += (u.contains("?") ? "&" : "?") + "person_id=" + URLEncoder.encode(personId, "UTF-8");
+                          }
+                          c = (HttpURLConnection) new URL(u).openConnection();
+                          c.setRequestMethod("GET");
+                          c.setConnectTimeout(15000);
+                          c.setReadTimeout(25000);
+                          c.setRequestProperty("Authorization", "Bearer " + token);
+                          c.setRequestProperty("Accept", "application/json");
+                          int code = c.getResponseCode();
+                          InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                          StringBuilder sb = new StringBuilder();
+                          if (in != null) {
+                              BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+                              String line;
+                              while ((line = r.readLine()) != null) sb.append(line);
+                              r.close();
+                          }
+                          if (code >= 400) return new JSONObject().put("error", "HTTP " + code).toString();
+                          return new JSONObject().put("status", code).put("body", sb.toString()).toString();
+                      } catch (Exception e) {
+                          try { return new JSONObject().put("error", String.valueOf(e.getMessage())).toString(); }
+                          catch (Exception ex) { return "{\"error\":\"fail\"}"; }
+                      } finally {
+                          if (c != null) c.disconnect();
+                      }
+                  }
+
+                  /** Opens myschool.edu.ru inside the WebView. Returns true so JS knows the bridge supports login. */
+                  @JavascriptInterface
+                  public boolean openLogin() {
+                      runOnUiThread(() -> {
+                          staleToken = cookieToken(LOGIN_URL);
+                          onLogin = true;
+                          done.setVisibility(View.VISIBLE);
+                          Toast.makeText(MainActivity.this, "Открываю myschool.edu.ru…", Toast.LENGTH_SHORT).show();
+                          web.loadUrl(LOGIN_URL);
+                      });
+                      return true;
+                  }
+              }
+          }
+          EOF
+
+      - name: Copy web app into assets
+        run: cp index.html app/src/main/assets/index.html
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          
